@@ -679,6 +679,134 @@
     });
   });
 
+  /* ---------------- 从链接获取内容 ---------------- */
+  var urlInput = $("urlInput");
+  var urlFetchBtn = $("urlFetchBtn");
+  var CORS_PROXY = "https://corsproxy.io/?key=554d878d&url=";
+
+  // 把 github 的 blob / raw 页面链接自动转成 raw 直链
+  function normalizeSourceUrl(u) {
+    var m = u.match(/^https?:\/\/github\.com\/([^\/]+)\/([^\/]+)\/(?:blob|raw)\/(.+)$/i);
+    if (m) {
+      var path = m[3].split("?")[0].split("#")[0];
+      return "https://raw.githubusercontent.com/" + m[1] + "/" + m[2] + "/" + path;
+    }
+    return u;
+  }
+
+  function nameFromUrl(u) {
+    try {
+      var clean = u.split("#")[0].split("?")[0];
+      var seg = clean.split("/").filter(Boolean).pop() || "";
+      seg = decodeURIComponent(seg);
+      return seg || "来自链接.txt";
+    } catch (e) {
+      return "来自链接.txt";
+    }
+  }
+
+  function fetchWithTimeout(url, ms) {
+    var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    var timer = setTimeout(function () {
+      if (ctrl) ctrl.abort();
+    }, ms);
+    var opts = { cache: "no-store" };
+    if (ctrl) opts.signal = ctrl.signal;
+    return fetch(url, opts).then(
+      function (res) {
+        clearTimeout(timer);
+        return res;
+      },
+      function (err) {
+        clearTimeout(timer);
+        throw err;
+      }
+    );
+  }
+
+  function readProxyResponse(res) {
+    if (!res.ok) {
+      return res.text().then(
+        function (t) {
+          var msg = "HTTP " + res.status;
+          try {
+            var j = JSON.parse(t);
+            if (j && j.error) msg += " · " + j.error;
+          } catch (e) {}
+          throw new Error(msg);
+        },
+        function () {
+          throw new Error("HTTP " + res.status);
+        }
+      );
+    }
+    var ct = (res.headers.get("content-type") || "").toLowerCase();
+    if (/^(image|video|audio)\//.test(ct) || ct.indexOf("application/pdf") > -1) {
+      throw new Error("该链接不是文本文件（" + ct.split(";")[0] + "）");
+    }
+    return res.text().then(function (text) {
+      return { text: text };
+    });
+  }
+
+  function fetchFromUrl() {
+    var raw = urlInput.value.trim();
+    if (!raw) {
+      toast("error", "请输入文件链接");
+      urlInput.focus();
+      return;
+    }
+    if (!/^https?:\/\//i.test(raw)) {
+      toast("error", "请输入以 http(s):// 开头的链接");
+      return;
+    }
+    var url = normalizeSourceUrl(raw);
+
+    var origHtml = urlFetchBtn.innerHTML;
+    urlFetchBtn.disabled = true;
+    urlFetchBtn.innerHTML = '<svg class="spin"><use href="#i-spin"/></svg>获取中';
+
+    function done() {
+      urlFetchBtn.disabled = false;
+      urlFetchBtn.innerHTML = origHtml;
+    }
+
+    // 先尝试直连（开放 CORS 的站点不消耗代理额度），失败再走代理
+    fetchWithTimeout(url, 9000)
+      .then(readProxyResponse)
+      .catch(function () {
+        return fetchWithTimeout(CORS_PROXY + encodeURIComponent(url), 30000).then(
+          readProxyResponse
+        );
+      })
+      .then(function (r) {
+        done();
+        var text = r.text;
+        if (!text) {
+          toast("error", "获取到的内容为空");
+          return;
+        }
+        resetUpload();
+        var name = nameFromUrl(url);
+        setUploadState(text, { name: name, size: new Blob([text]).size });
+        toast("success", "已获取：" + name);
+      })
+      .catch(function (err) {
+        done();
+        var msg = (err && err.message) || "网络错误";
+        if (err && /abort/i.test(err.name || "")) msg = "请求超时";
+        toast("error", "获取失败：" + msg);
+      });
+  }
+
+  urlFetchBtn.addEventListener("click", fetchFromUrl);
+  urlInput.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      fetchFromUrl();
+    }
+  });
+
   /* ---------------- 剪贴板：复制 ---------------- */
   function copyText(text, cb) {
     if (navigator.clipboard && window.isSecureContext) {

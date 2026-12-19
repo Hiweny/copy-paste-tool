@@ -1022,6 +1022,58 @@ textarea[readonly] {
   color: var(--warn);
 }
 
+/* ---------- 链接获取 ---------- */
+.or-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--muted-2);
+  font-size: 11.5px;
+}
+.or-divider::before,
+.or-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+.url-row {
+  display: flex;
+  gap: 10px;
+}
+.url-row .input {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+}
+.url-row .btn {
+  flex: none;
+  height: 48px;
+  padding: 0 16px;
+  font-size: 14px;
+}
+.url-hint {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 8px 2px 0;
+  font-size: 11px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+.url-hint svg {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  margin-top: 1px;
+  color: var(--muted-2);
+}
+@media (max-width: 480px) {
+  .url-row .btn {
+    padding: 0 14px;
+  }
+}
+
 /* ---------- 整页随机背景 ---------- */
 .page-bg {
   position: fixed;

@@ -170,6 +170,29 @@
             />
           </div>
 
+          <div class="or-divider"><span>或 通过链接获取</span></div>
+
+          <div class="url-fetch">
+            <div class="url-row">
+              <input
+                class="input"
+                id="urlInput"
+                type="text"
+                inputmode="url"
+                placeholder="粘贴文本文件直链，如 https://raw.githubusercontent.com/..."
+                spellcheck="false"
+                autocomplete="off"
+              />
+              <button class="btn btn-primary" id="urlFetchBtn" type="button">
+                <svg><use href="#i-download" /></svg>获取
+              </button>
+            </div>
+            <p class="url-hint">
+              <svg><use href="#i-info" /></svg>
+              <span>支持 .md · .js · .txt · .json 等文本文件直链；受跨域限制时自动经代理获取</span>
+            </p>
+          </div>
+
           <div class="file-chip" id="fileChip">
             <div class="fc-ico"><svg><use href="#i-file" /></svg></div>
             <div class="fc-meta">
